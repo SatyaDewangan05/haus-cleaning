@@ -4,11 +4,11 @@ import { redirect } from 'next/navigation';
 import CleaningBoard from '@/components/CleaningBoard';
 
 export default async function HomePage() {
-  const authed = await getSession();
+  const { authed, person } = await getSession();
   if (!authed) redirect('/login');
 
   const monthKey = getMonthKey();
   const assignments = await ensureMonthAssignments(monthKey);
 
-  return <CleaningBoard monthKey={monthKey} initialAssignments={assignments} />;
+  return <CleaningBoard monthKey={monthKey} initialAssignments={assignments} currentPerson={person} />;
 }

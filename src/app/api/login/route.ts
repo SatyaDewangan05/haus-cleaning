@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyPin, createSession, SESSION_COOKIE } from '@/lib/auth';
+import { verifyPin, createSession, SESSION_COOKIE, getPeople } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -30,9 +30,11 @@ export async function POST(req: NextRequest) {
   });
 
   let pin: string;
+  let person: string;
   try {
     const body = await req.json();
     pin = String(body.pin ?? '');
+    person = String(body.person ?? '');
   } catch {
     await prisma.loginAttempt.create({ data: { ip } });
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
@@ -43,14 +45,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'PIN must be 4 digits' }, { status: 400 });
   }
 
-  const valid = await verifyPin(pin);
+  const validPeople = getPeople();
+  if (!validPeople.includes(person)) {
+    await prisma.loginAttempt.create({ data: { ip } });
+    return NextResponse.json({ error: 'Invalid person selected' }, { status: 400 });
+  }
+
+  const valid = await verifyPin(pin, person);
   if (!valid) {
     // Only record failed attempts toward the rate limit
     await prisma.loginAttempt.create({ data: { ip } });
     return NextResponse.json({ error: 'Invalid PIN' }, { status: 401 });
   }
 
-  const token = await createSession();
+  const token = await createSession(person);
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
