@@ -24,8 +24,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  await prisma.loginAttempt.create({ data: { ip } });
-
+  // Clean up expired attempts
   await prisma.loginAttempt.deleteMany({
     where: { createdAt: { lt: windowStart } },
   });
@@ -35,15 +34,19 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     pin = String(body.pin ?? '');
   } catch {
+    await prisma.loginAttempt.create({ data: { ip } });
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
   if (!/^\d{4}$/.test(pin)) {
+    await prisma.loginAttempt.create({ data: { ip } });
     return NextResponse.json({ error: 'PIN must be 4 digits' }, { status: 400 });
   }
 
   const valid = await verifyPin(pin);
   if (!valid) {
+    // Only record failed attempts toward the rate limit
+    await prisma.loginAttempt.create({ data: { ip } });
     return NextResponse.json({ error: 'Invalid PIN' }, { status: 401 });
   }
 

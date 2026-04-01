@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 
 export const SESSION_COOKIE = 'haus_session';
+const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export async function verifyPin(pin: string): Promise<boolean> {
   const hash = process.env.PIN_HASH;
@@ -23,7 +24,7 @@ export async function validateSession(token: string): Promise<boolean> {
     const storedSecret = rest.join(':');
     if (storedSecret !== secret) return false;
     const ts = parseInt(tsStr, 10);
-    return Date.now() - ts < 24 * 60 * 60 * 1000;
+    return Date.now() - ts < SESSION_DURATION_MS;
   } catch {
     return false;
   }
