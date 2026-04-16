@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - db_data:/app/data
+    environment:
+      DATABASE_URL: "file:/app/data/haus.db"
+      # Per-person PINs (defaults: Person A=1111, Person B=2222, Person C=3333)
+      PIN_HASH_A: "${PIN_HASH_A:-$2b$10$bZYY5.VWbSfotJZwhth14O78CjSQRk7buK68jKlKWGlaH/cL4P/eS}"
+      PIN_HASH_B: "${PIN_HASH_B:-$2b$10$2/r9hqjdraKdPo36uf7dOOgmlRJZtpfgi6hpwxxHmbUdRGj6JXPni}"
+      PIN_HASH_C: "${PIN_HASH_C:-$2b$10$4JtbO7.o/f19edl6jR63G.s/RNlbzQBUWHpnC1A6ysRlZD/zZERJC}"
+      SESSION_SECRET: "${SESSION_SECRET:-change-me-in-production}"
+      PEOPLE_NAMES: "${PEOPLE_NAMES:-Person A,Person B,Person C}"
+    restart: unless-stopped
+
+volumes:
+  db_data:
